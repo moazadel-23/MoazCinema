@@ -1,9 +1,11 @@
-﻿@model Moaz.Models.Movie
+@model Movies.Models.Movie
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
 
 <h2>Create Movie</h2>
 
 <form asp-action="Create" method="post" enctype="multipart/form-data">
-
     <div class="form-group">
         <label>Name</label>
         <input asp-for="Name" class="form-control" />
@@ -29,41 +31,244 @@
         <input asp-for="Status" type="checkbox" />
     </div>
 
-    <div class="form-group">
+    <!-- Main Image -->
+    <div class="form-group mb-3">
         <label>Main Image</label>
-        <input type="file" name="MainImgFile" class="form-control" />
+        <input type="file" name="MainImgFile" class="form-control" accept="image/*" onchange="previewMainImage(event)" />
+        <div class="mt-2">
+            <img id="mainImagePreview" src="#" alt="Main Image Preview" style="display:none; width:150px; height:150px; object-fit:cover; border:1px solid #ccc;" />
+        </div>
     </div>
 
-    <div class="form-group">
-        <label>Sub Image</label>
-        <input type="file" name="SubImgFile" class="form-control" />
+    <!-- Sub Images -->
+    <div class="form-group mb-3">
+        <label class="form-label fw-semibold">Sub Images</label>
+        <input type="file" name="SubImgFiles" class="form-control" multiple accept="image/*" onchange="previewSubImages(event)" />
+        <small class="text-muted">You can select multiple images</small>
+        <div id="subImagesPreview" class="d-flex flex-wrap mt-3"></div>
     </div>
 
-    <div class="form-group">
-        <label>Cinema</label>
-        <select asp-for="CinemaId" asp-items="@(new SelectList(ViewBag.Cinemas, "Cin_Id", "Img"))" class="form-control">
-            <option value="">Select Cinema</option>
-        </select>
-    </div>
+    <script>
+        // عرض صورة واحدة رئيسية
+        function previewMainImage(event) {
+            const preview = document.getElementById("mainImagePreview");
+            const file = event.target.files[0];
 
-    <div class="form-group">
-        <label>Category</label>
-        <select asp-for="CategoryId" asp-items="@(new SelectList(ViewBag.Categories, "Cat_Id", "Name"))" class="form-control">
-            <option value="">Select Category</option>
-        </select>
-    </div>
-
-    <div class="form-group">
-        <label>Actors</label><br />
-        @foreach (var actor in ViewBag.Actors as List<Moaz.Models.Actor>)
-        {
-            <input type="checkbox" name="SelectedActors" value="@actor.Act_Id" /> @actor.Act_Id <br />
+            if(file){
+                const reader = new FileReader();
+                reader.onload = function(e){
+                    preview.src = e.target.result;
+                    preview.style.display = "block";
+                }
+                reader.readAsDataURL(file);
+            }
         }
+
+        // عرض أكثر من صورة فرعية
+        function previewSubImages(event){
+            const previewContainer = document.getElementById("subImagesPreview");
+            previewContainer.innerHTML = ""; // مسح الصور القديمة
+
+            const files = event.target.files;
+            if(files.length > 0){
+                Array.from(files).forEach(file=>{
+                    const reader = new FileReader();
+                    reader.onload = function(e){
+                        const img = document.createElement("img");
+                        img.src = e.target.result;
+                        img.className = "m-2 rounded shadow-sm";
+                        img.style.width = "100px";
+                        img.style.height = "100px";
+                        img.style.objectFit = "cover";
+                        previewContainer.appendChild(img);
+                    }
+                    reader.readAsDataURL(file);
+                });
+            }
+        }
+    </script>
+
+
+<script>
+    function previewSubImages(event) {
+        const previewContainer = document.getElementById("subImagesPreview");
+        previewContainer.innerHTML = ""; // يمسح الصور القديمة
+
+        const files = event.target.files;
+        if (files.length > 0) {
+            Array.from(files).forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const img = document.createElement("img");
+                    img.src = e.target.result;
+                    img.className = "m-2 rounded shadow-sm";
+                    img.style.width = "100px";
+                    img.style.height = "100px";
+                    img.style.objectFit = "cover";
+                    previewContainer.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+    }
+</script>
+
+
+    <h6>Category</h6>
+    <div class="col-md-2">
+        <select name="categoryId" class="form-control">
+            <option>--Select Category--</option>
+            @* @foreach(var item in ViewData["categories"] as IEnumerable<Category>)
+                                {
+                                    <option value="">@item.Name</option>
+                                } *@
+
+            @foreach (var item in ViewBag.categories)
+            {
+                if (item.Cat_Id == ViewBag.categoryId)
+                {
+                    <option value="@item.Cat_Id" selected>@item.Name</option>
+                }
+                else
+                {
+                    <option value="@item.Cat_Id">@item.Name</option>
+                }
+            }
+        </select>
     </div>
 
-    <div class="form-group mt-2">
-        <input type="submit" value="Create" class="btn btn-primary" />
+    <h6>Cinema</h6>
+    <div class="col-md-2">
+        <select name="categoryId" class="form-control">
+            <option>--Select Category--</option>
+
+            @foreach (var item in ViewBag.Directors)
+            {
+                if (item.Cin_Id == ViewBag.categoryId)
+                {
+                    <option value="@item.Cin_Id" selected>@item.Cin_Id</option>
+                }
+                else
+                {
+                    <option value="@item.Cin_Id">@item.Cin_Id</option>
+                }
+            }
+    <div class="form-group">
+       
+
+        <div class="form-group">
+            <label class="mb-2 fw-semibold">Select Actors</label>
+
+            <input type="hidden" id="selectedActors" name="SelectedActors" />
+
+            <div class="d-flex gap-3 flex-wrap mt-2">
+
+                <div class="actor-wrapper position-relative">
+                    <img src="@Url.Content("~/Img/Actor1.png")"
+                         data-id="1"
+                         class="actor-img rounded-3 border shadow-sm"
+                         style="width:100px; height:100px; object-fit:cover; cursor:pointer;" />
+                    <div class="check-overlay d-none">
+                        <div class="check-box">✔</div>
+                    </div>
+                </div>
+
+                <div class="actor-wrapper position-relative">
+                    <img src="@Url.Content("~/Img/Actor2.png")"
+                         data-id="2"
+                         class="actor-img rounded-3 border shadow-sm"
+                         style="width:100px; height:100px; object-fit:cover; cursor:pointer;" />
+                    <div class="check-overlay d-none">
+                        <div class="check-box">✔</div>
+                    </div>
+                </div>
+
+                <div class="actor-wrapper position-relative">
+                    <img src="@Url.Content("~/Img/Actor3.png")"
+                         data-id="3"
+                         class="actor-img rounded-3 border shadow-sm"
+                         style="width:100px; height:100px; object-fit:cover; cursor:pointer;" />
+                    <div class="check-overlay d-none">
+                        <div class="check-box">✔</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <style>
+            .actor-wrapper {
+                position: relative;
+                display: inline-block;
+            }
+
+            .check-overlay {
+                position: absolute;
+                top: 5px;
+                right: 5px;
+                background: rgba(0, 123, 255, 0.8);
+                color: white;
+                width: 25px;
+                height: 25px;
+                border-radius: 5px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+                font-size: 16px;
+            }
+
+            .actor-selected {
+                border: 3px solid #007bff !important;
+                filter: brightness(0.9);
+            }
+        </style>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const selected = new Set();
+                const input = document.getElementById("selectedActors");
+
+                document.querySelectorAll(".actor-img").forEach(img => {
+                    img.addEventListener("click", function () {
+                        const id = this.getAttribute("data-id");
+                        const overlay = this.parentElement.querySelector(".check-overlay");
+
+                        if (selected.has(id)) {
+                            selected.delete(id);
+                            this.classList.remove("actor-selected");
+                            overlay.classList.add("d-none");
+                        } else {
+                            selected.add(id);
+                            this.classList.add("actor-selected");
+                            overlay.classList.remove("d-none");
+                        }
+
+                        input.value = Array.from(selected).join(",");
+                        console.log("Selected actors:", input.value);
+                    });
+                });
+            });
+        </script>
+
+    </div>
+
+    <style>
+        .actor-card {
+            transition: all 0.2s ease;
+        }
+
+        input[type="checkbox"]:checked + .actor-card {
+            border: 3px solid #007bff;
+            box-shadow: 0 0 10px rgba(0, 123, 255, 0.6);
+        }
+    </style>
+
+
+    <div class="form-group mt-3">
+        <button type="submit" class="btn btn-primary">Create</button>
+
         <a asp-action="Index" class="btn btn-secondary">Back</a>
-    </div>
 
+    </div>
 </form>
